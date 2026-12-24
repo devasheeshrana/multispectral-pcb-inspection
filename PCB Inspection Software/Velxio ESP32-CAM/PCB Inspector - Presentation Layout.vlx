@@ -1,0 +1,851 @@
+{
+  "format": "velxio-project",
+  "version": 1,
+  "exportedAt": "2026-12-04T00:25:17.829412+00:00",
+  "name": "PCB Inspector - Presentation Layout",
+  "activeBoardId": "cam",
+  "boards": [
+    {
+      "id": "cam",
+      "name": "ESP32-CAM",
+      "boardKind": "esp32-cam",
+      "x": 435,
+      "y": 165,
+      "activeFileGroupId": "main",
+      "languageMode": "arduino",
+      "serialBaudRate": 115200,
+      "libraries": [
+        "Adafruit GFX Library",
+        "Adafruit SSD1306",
+        "Adafruit BusIO"
+      ]
+    }
+  ],
+  "fileGroups": {
+    "main": [
+      {
+        "name": "sketch.ino",
+        "content": "#include <Arduino.h>\n#include <Wire.h>\n#include <Adafruit_GFX.h>\n#include <Adafruit_SSD1306.h>\n\n// AI-Thinker ESP32-CAM. Use the exposed microSD pins with no card inserted.\nconstexpr int button = 0, sda = 13, scl = 14, buzzer = 16;\nconstexpr unsigned lightHoldMs = 1400;\nconstexpr int lights[] = {4, 12, 2};\nconst char* bands[] = {\"WHITE\", \"UV\", \"NIR\"};\nAdafruit_SSD1306 oled(128, 64, &Wire, -1);\n\nstruct Sample {\n  const char* joint;\n  const char* defect;\n  int score;\n  float flux;\n  const char* verdict;\n};\n#include \"sample_results.h\"\n\nbool screenReady = false;\nunsigned sampleIndex = 0;\n\nvoid display(const char* first, const char* second = \"\", const char* third = \"\") {\n  if (!screenReady) return;\n  oled.clearDisplay();\n  oled.setTextSize(1);\n  oled.setTextColor(SSD1306_WHITE);\n  oled.setCursor(0, 0);\n  oled.println(first);\n  oled.println(second);\n  oled.println(third);\n  oled.display();\n}\n\nvoid alert(unsigned frequency, unsigned duration, unsigned count) {\n  for (unsigned i = 0; i < count; ++i) {\n    tone(buzzer, frequency);\n    delay(duration);\n    noTone(buzzer);\n    if (i + 1 < count) delay(160);\n  }\n}\n\nvoid scanBand(unsigned i, const char* joint) {\n  display(\"SIMULATED CAPTURE\", bands[i], joint);\n  digitalWrite(lights[i], HIGH);\n  delay(lightHoldMs);\n  digitalWrite(lights[i], LOW);\n  Serial.printf(\"[SIM CAPTURE] %s %s (saved sample)\\n\", joint, bands[i]);\n}\n\nvoid scan() {\n  const Sample& result = samples[sampleIndex];\n  Serial.printf(\"\\n[SCAN] %s\\n\", result.joint);\n  for (unsigned i = 0; i < 3; ++i) scanBand(i, result.joint);\n  char summary[32];\n  snprintf(summary, sizeof(summary), \"%s / score %d\", result.verdict, result.score);\n  display(\"SAMPLE REPLAY\", result.defect, summary);\n  Serial.printf(\"[LAPTOP RESULT REPLAY] %s %s class=%s score=%d flux=%.1f%%\\n\",\n                result.joint, result.verdict, result.defect, result.score, result.flux);\n  if (strcmp(result.verdict, \"PASS\") == 0) alert(1600, 180, 1);\n  else alert(850, 220, 2);\n  sampleIndex = (sampleIndex + 1) % (sizeof(samples) / sizeof(samples[0]));\n}\n\nvoid setup() {\n  // Move UART0 RX away from GPIO3, which drives the simulated NIR transistor.\n  Serial.begin(115200, SERIAL_8N1, 34, 1);\n  pinMode(buzzer, OUTPUT);\n  pinMode(button, INPUT_PULLUP);\n  for (int pin : lights) {\n    pinMode(pin, OUTPUT);\n    digitalWrite(pin, LOW);\n  }\n  Wire.begin(sda, scl);\n  screenReady = oled.begin(SSD1306_SWITCHCAPVCC, 0x3C, true, false);\n  display(\"PCB INSPECTOR\", \"Press SCAN\", \"SAMPLE REPLAY\");\n  Serial.println(\"Sample replay. Press SCAN.\");\n}\n\nvoid loop() {\n  if (digitalRead(button) == LOW) {\n    delay(25);\n    if (digitalRead(button) == LOW) {\n      scan();\n      while (digitalRead(button) == LOW) delay(15);\n    }\n  }\n  delay(15);\n}\n"
+      },
+      {
+        "name": "sample_results.h",
+        "content": "// Snapshot of real laptop INT8 predictions on the bundled synthetic samples.\nconstexpr Sample samples[] = {\n  {\"B009_J2\", \"good\", 91, 0.0f, \"PASS\"},\n  {\"B009_J1\", \"cold_joint\", 0, 0.0f, \"FAIL\"},\n  {\"B009_J3\", \"bridge\", 14, 0.0f, \"FAIL\"},\n};\n"
+      }
+    ]
+  },
+  "components": [
+    {
+      "id": "oled",
+      "metadataId": "ssd1306",
+      "x": 60,
+      "y": 155,
+      "properties": {
+        "i2cAddress": "0x3c"
+      }
+    },
+    {
+      "id": "scan",
+      "metadataId": "pushbutton",
+      "x": 250,
+      "y": 179,
+      "properties": {
+        "label": "SCAN",
+        "color": "green"
+      }
+    },
+    {
+      "id": "buzzer",
+      "metadataId": "buzzer",
+      "x": 247,
+      "y": 292,
+      "properties": {
+        "volume": "0.25"
+      }
+    },
+    {
+      "id": "baseWhite",
+      "metadataId": "resistor",
+      "x": 635,
+      "y": 115,
+      "properties": {
+        "value": "330"
+      }
+    },
+    {
+      "id": "qWhite",
+      "metadataId": "bjt-2n2222",
+      "x": 762,
+      "y": 98,
+      "properties": {}
+    },
+    {
+      "id": "relayWhite",
+      "metadataId": "relay",
+      "x": 892,
+      "y": 80,
+      "properties": {
+        "coil_voltage": "5",
+        "coil_resistance": "70",
+        "include_flyback": "true"
+      }
+    },
+    {
+      "id": "limitWhite",
+      "metadataId": "resistor",
+      "x": 1040,
+      "y": 109,
+      "properties": {
+        "value": "330"
+      }
+    },
+    {
+      "id": "White",
+      "metadataId": "led",
+      "x": 1170,
+      "y": 90,
+      "properties": {
+        "label": "White emitter",
+        "color": "white"
+      }
+    },
+    {
+      "id": "baseUV",
+      "metadataId": "resistor",
+      "x": 635,
+      "y": 261,
+      "properties": {
+        "value": "330"
+      }
+    },
+    {
+      "id": "qUV",
+      "metadataId": "bjt-2n2222",
+      "x": 762,
+      "y": 244,
+      "properties": {}
+    },
+    {
+      "id": "relayUV",
+      "metadataId": "relay",
+      "x": 892,
+      "y": 226,
+      "properties": {
+        "coil_voltage": "5",
+        "coil_resistance": "70",
+        "include_flyback": "true"
+      }
+    },
+    {
+      "id": "limitUV",
+      "metadataId": "resistor",
+      "x": 1040,
+      "y": 255,
+      "properties": {
+        "value": "330"
+      }
+    },
+    {
+      "id": "UV",
+      "metadataId": "led",
+      "x": 1170,
+      "y": 236,
+      "properties": {
+        "label": "UV emitter",
+        "color": "purple"
+      }
+    },
+    {
+      "id": "baseNIR",
+      "metadataId": "resistor",
+      "x": 635,
+      "y": 407,
+      "properties": {
+        "value": "1000"
+      }
+    },
+    {
+      "id": "qNIR",
+      "metadataId": "bjt-2n2222",
+      "x": 762,
+      "y": 390,
+      "properties": {}
+    },
+    {
+      "id": "limitNIR",
+      "metadataId": "resistor",
+      "x": 1040,
+      "y": 401,
+      "properties": {
+        "value": "330"
+      }
+    },
+    {
+      "id": "NIR",
+      "metadataId": "led",
+      "x": 1170,
+      "y": 382,
+      "properties": {
+        "label": "NIR emitter",
+        "color": "red"
+      }
+    }
+  ],
+  "wires": [
+    {
+      "id": "wire-1",
+      "start": {
+        "componentId": "cam",
+        "pinName": "13",
+        "x": 0,
+        "y": 0
+      },
+      "end": {
+        "componentId": "oled",
+        "pinName": "DATA",
+        "x": 0,
+        "y": 0
+      },
+      "waypoints": [
+        {
+          "x": 349,
+          "y": 190
+        },
+        {
+          "x": 349,
+          "y": 73
+        },
+        {
+          "x": 125,
+          "y": 73
+        },
+        {
+          "x": 125,
+          "y": 142
+        }
+      ],
+      "color": "#29a56a"
+    },
+    {
+      "id": "wire-2",
+      "start": {
+        "componentId": "cam",
+        "pinName": "14",
+        "x": 0,
+        "y": 0
+      },
+      "end": {
+        "componentId": "oled",
+        "pinName": "CLK",
+        "x": 0,
+        "y": 0
+      },
+      "waypoints": [
+        {
+          "x": 360,
+          "y": 202
+        },
+        {
+          "x": 360,
+          "y": 87
+        },
+        {
+          "x": 133,
+          "y": 87
+        },
+        {
+          "x": 133,
+          "y": 145
+        }
+      ],
+      "color": "#4395ef"
+    },
+    {
+      "id": "wire-3",
+      "start": {
+        "componentId": "cam",
+        "pinName": "3V3",
+        "x": 0,
+        "y": 0
+      },
+      "end": {
+        "componentId": "oled",
+        "pinName": "VIN",
+        "x": 0,
+        "y": 0
+      },
+      "waypoints": [
+        {
+          "x": 371,
+          "y": 214
+        },
+        {
+          "x": 371,
+          "y": 101
+        },
+        {
+          "x": 155,
+          "y": 101
+        },
+        {
+          "x": 155,
+          "y": 147
+        }
+      ],
+      "color": "#ed5454"
+    },
+    {
+      "id": "wire-4",
+      "start": {
+        "componentId": "cam",
+        "pinName": "GND.1",
+        "x": 0,
+        "y": 0
+      },
+      "end": {
+        "componentId": "oled",
+        "pinName": "GND",
+        "x": 0,
+        "y": 0
+      },
+      "waypoints": [
+        {
+          "x": 382,
+          "y": 226
+        },
+        {
+          "x": 382,
+          "y": 115
+        },
+        {
+          "x": 169,
+          "y": 115
+        },
+        {
+          "x": 169,
+          "y": 150
+        }
+      ],
+      "color": "#202730"
+    },
+    {
+      "id": "wire-5",
+      "start": {
+        "componentId": "cam",
+        "pinName": "0",
+        "x": 0,
+        "y": 0
+      },
+      "end": {
+        "componentId": "scan",
+        "pinName": "1.l",
+        "x": 0,
+        "y": 0
+      },
+      "waypoints": [
+        {
+          "x": 399,
+          "y": 275
+        },
+        {
+          "x": 224,
+          "y": 275
+        },
+        {
+          "x": 224,
+          "y": 190
+        }
+      ],
+      "color": "#29a56a"
+    },
+    {
+      "id": "wire-6",
+      "start": {
+        "componentId": "cam",
+        "pinName": "GND.1",
+        "x": 0,
+        "y": 0
+      },
+      "end": {
+        "componentId": "scan",
+        "pinName": "2.l",
+        "x": 0,
+        "y": 0
+      },
+      "waypoints": [
+        {
+          "x": 388,
+          "y": 263
+        },
+        {
+          "x": 211,
+          "y": 263
+        },
+        {
+          "x": 211,
+          "y": 209
+        }
+      ],
+      "color": "#202730"
+    },
+    {
+      "id": "wire-7",
+      "start": {
+        "componentId": "cam",
+        "pinName": "16",
+        "x": 0,
+        "y": 0
+      },
+      "end": {
+        "componentId": "buzzer",
+        "pinName": "2",
+        "x": 0,
+        "y": 0
+      },
+      "waypoints": [
+        {
+          "x": 402,
+          "y": 360
+        },
+        {
+          "x": 303,
+          "y": 360
+        }
+      ],
+      "color": "#ec963c"
+    },
+    {
+      "id": "wire-8",
+      "start": {
+        "componentId": "cam",
+        "pinName": "GND.1",
+        "x": 0,
+        "y": 0
+      },
+      "end": {
+        "componentId": "buzzer",
+        "pinName": "1",
+        "x": 0,
+        "y": 0
+      },
+      "waypoints": [
+        {
+          "x": 390,
+          "y": 374
+        },
+        {
+          "x": 228,
+          "y": 374
+        }
+      ],
+      "color": "#202730"
+    },
+    {
+      "id": "wire-9",
+      "start": {
+        "componentId": "cam",
+        "pinName": "4",
+        "x": 0,
+        "y": 0
+      },
+      "end": {
+        "componentId": "baseWhite",
+        "pinName": "1",
+        "x": 0,
+        "y": 0
+      },
+      "waypoints": [],
+      "color": "#ec963c"
+    },
+    {
+      "id": "wire-10",
+      "start": {
+        "componentId": "baseWhite",
+        "pinName": "2",
+        "x": 0,
+        "y": 0
+      },
+      "end": {
+        "componentId": "qWhite",
+        "pinName": "B",
+        "x": 0,
+        "y": 0
+      },
+      "waypoints": [],
+      "color": "#ec963c"
+    },
+    {
+      "id": "wire-11",
+      "start": {
+        "componentId": "qWhite",
+        "pinName": "E",
+        "x": 0,
+        "y": 0
+      },
+      "end": {
+        "componentId": "cam",
+        "pinName": "GND.1",
+        "x": 0,
+        "y": 0
+      },
+      "waypoints": [],
+      "color": "#202730"
+    },
+    {
+      "id": "wire-12",
+      "start": {
+        "componentId": "qWhite",
+        "pinName": "C",
+        "x": 0,
+        "y": 0
+      },
+      "end": {
+        "componentId": "relayWhite",
+        "pinName": "COIL-",
+        "x": 0,
+        "y": 0
+      },
+      "waypoints": [],
+      "color": "#8895a6"
+    },
+    {
+      "id": "wire-13",
+      "start": {
+        "componentId": "cam",
+        "pinName": "5V.1",
+        "x": 0,
+        "y": 0
+      },
+      "end": {
+        "componentId": "relayWhite",
+        "pinName": "COIL+",
+        "x": 0,
+        "y": 0
+      },
+      "waypoints": [],
+      "color": "#ed5454"
+    },
+    {
+      "id": "wire-14",
+      "start": {
+        "componentId": "cam",
+        "pinName": "5V.1",
+        "x": 0,
+        "y": 0
+      },
+      "end": {
+        "componentId": "relayWhite",
+        "pinName": "COM",
+        "x": 0,
+        "y": 0
+      },
+      "waypoints": [],
+      "color": "#ed5454"
+    },
+    {
+      "id": "wire-15",
+      "start": {
+        "componentId": "relayWhite",
+        "pinName": "NO",
+        "x": 0,
+        "y": 0
+      },
+      "end": {
+        "componentId": "limitWhite",
+        "pinName": "1",
+        "x": 0,
+        "y": 0
+      },
+      "waypoints": [],
+      "color": "#b4c4d0"
+    },
+    {
+      "id": "wire-16",
+      "start": {
+        "componentId": "limitWhite",
+        "pinName": "2",
+        "x": 0,
+        "y": 0
+      },
+      "end": {
+        "componentId": "White",
+        "pinName": "A",
+        "x": 0,
+        "y": 0
+      },
+      "waypoints": [],
+      "color": "#b4c4d0"
+    },
+    {
+      "id": "wire-17",
+      "start": {
+        "componentId": "White",
+        "pinName": "C",
+        "x": 0,
+        "y": 0
+      },
+      "end": {
+        "componentId": "cam",
+        "pinName": "GND.1",
+        "x": 0,
+        "y": 0
+      },
+      "waypoints": [],
+      "color": "#202730"
+    },
+    {
+      "id": "wire-18",
+      "start": {
+        "componentId": "cam",
+        "pinName": "12",
+        "x": 0,
+        "y": 0
+      },
+      "end": {
+        "componentId": "baseUV",
+        "pinName": "1",
+        "x": 0,
+        "y": 0
+      },
+      "waypoints": [],
+      "color": "#ec963c"
+    },
+    {
+      "id": "wire-19",
+      "start": {
+        "componentId": "baseUV",
+        "pinName": "2",
+        "x": 0,
+        "y": 0
+      },
+      "end": {
+        "componentId": "qUV",
+        "pinName": "B",
+        "x": 0,
+        "y": 0
+      },
+      "waypoints": [],
+      "color": "#ec963c"
+    },
+    {
+      "id": "wire-20",
+      "start": {
+        "componentId": "qUV",
+        "pinName": "E",
+        "x": 0,
+        "y": 0
+      },
+      "end": {
+        "componentId": "cam",
+        "pinName": "GND.1",
+        "x": 0,
+        "y": 0
+      },
+      "waypoints": [],
+      "color": "#202730"
+    },
+    {
+      "id": "wire-21",
+      "start": {
+        "componentId": "qUV",
+        "pinName": "C",
+        "x": 0,
+        "y": 0
+      },
+      "end": {
+        "componentId": "relayUV",
+        "pinName": "COIL-",
+        "x": 0,
+        "y": 0
+      },
+      "waypoints": [],
+      "color": "#8895a6"
+    },
+    {
+      "id": "wire-22",
+      "start": {
+        "componentId": "cam",
+        "pinName": "5V.1",
+        "x": 0,
+        "y": 0
+      },
+      "end": {
+        "componentId": "relayUV",
+        "pinName": "COIL+",
+        "x": 0,
+        "y": 0
+      },
+      "waypoints": [],
+      "color": "#ed5454"
+    },
+    {
+      "id": "wire-23",
+      "start": {
+        "componentId": "cam",
+        "pinName": "5V.1",
+        "x": 0,
+        "y": 0
+      },
+      "end": {
+        "componentId": "relayUV",
+        "pinName": "COM",
+        "x": 0,
+        "y": 0
+      },
+      "waypoints": [],
+      "color": "#ed5454"
+    },
+    {
+      "id": "wire-24",
+      "start": {
+        "componentId": "relayUV",
+        "pinName": "NO",
+        "x": 0,
+        "y": 0
+      },
+      "end": {
+        "componentId": "limitUV",
+        "pinName": "1",
+        "x": 0,
+        "y": 0
+      },
+      "waypoints": [],
+      "color": "#a96bf1"
+    },
+    {
+      "id": "wire-25",
+      "start": {
+        "componentId": "limitUV",
+        "pinName": "2",
+        "x": 0,
+        "y": 0
+      },
+      "end": {
+        "componentId": "UV",
+        "pinName": "A",
+        "x": 0,
+        "y": 0
+      },
+      "waypoints": [],
+      "color": "#a96bf1"
+    },
+    {
+      "id": "wire-26",
+      "start": {
+        "componentId": "UV",
+        "pinName": "C",
+        "x": 0,
+        "y": 0
+      },
+      "end": {
+        "componentId": "cam",
+        "pinName": "GND.1",
+        "x": 0,
+        "y": 0
+      },
+      "waypoints": [],
+      "color": "#202730"
+    },
+    {
+      "id": "wire-27",
+      "start": {
+        "componentId": "cam",
+        "pinName": "RX",
+        "x": 0,
+        "y": 0
+      },
+      "end": {
+        "componentId": "baseNIR",
+        "pinName": "1",
+        "x": 0,
+        "y": 0
+      },
+      "waypoints": [],
+      "color": "#ec963c"
+    },
+    {
+      "id": "wire-28",
+      "start": {
+        "componentId": "baseNIR",
+        "pinName": "2",
+        "x": 0,
+        "y": 0
+      },
+      "end": {
+        "componentId": "qNIR",
+        "pinName": "B",
+        "x": 0,
+        "y": 0
+      },
+      "waypoints": [],
+      "color": "#ec963c"
+    },
+    {
+      "id": "wire-29",
+      "start": {
+        "componentId": "qNIR",
+        "pinName": "E",
+        "x": 0,
+        "y": 0
+      },
+      "end": {
+        "componentId": "cam",
+        "pinName": "GND.1",
+        "x": 0,
+        "y": 0
+      },
+      "waypoints": [],
+      "color": "#202730"
+    },
+    {
+      "id": "wire-30",
+      "start": {
+        "componentId": "qNIR",
+        "pinName": "C",
+        "x": 0,
+        "y": 0
+      },
+      "end": {
+        "componentId": "NIR",
+        "pinName": "C",
+        "x": 0,
+        "y": 0
+      },
+      "waypoints": [],
+      "color": "#8895a6"
+    },
+    {
+      "id": "wire-31",
+      "start": {
+        "componentId": "cam",
+        "pinName": "5V.1",
+        "x": 0,
+        "y": 0
+      },
+      "end": {
+        "componentId": "limitNIR",
+        "pinName": "1",
+        "x": 0,
+        "y": 0
+      },
+      "waypoints": [],
+      "color": "#ed5454"
+    },
+    {
+      "id": "wire-32",
+      "start": {
+        "componentId": "limitNIR",
+        "pinName": "2",
+        "x": 0,
+        "y": 0
+      },
+      "end": {
+        "componentId": "NIR",
+        "pinName": "A",
+        "x": 0,
+        "y": 0
+      },
+      "waypoints": [],
+      "color": "#ed5454"
+    }
+  ]
+}

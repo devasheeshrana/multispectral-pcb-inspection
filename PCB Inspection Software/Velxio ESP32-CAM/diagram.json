@@ -1,0 +1,363 @@
+{
+  "version": 1,
+  "author": "PCB Inspection Project",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-velxio-esp32-cam",
+      "id": "cam",
+      "left": 435,
+      "top": 165,
+      "attrs": {}
+    },
+    {
+      "type": "board-ssd1306",
+      "id": "oled",
+      "left": 60,
+      "top": 155,
+      "attrs": {
+        "i2cAddress": "0x3c"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "scan",
+      "left": 250,
+      "top": 179,
+      "attrs": {
+        "label": "SCAN",
+        "color": "green"
+      }
+    },
+    {
+      "type": "wokwi-buzzer",
+      "id": "buzzer",
+      "left": 247,
+      "top": 292,
+      "attrs": {
+        "volume": "0.25"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "baseWhite",
+      "left": 635,
+      "top": 115,
+      "attrs": {
+        "value": "330"
+      }
+    },
+    {
+      "type": "wokwi-bjt-2n2222",
+      "id": "qWhite",
+      "left": 762,
+      "top": 98,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-relay",
+      "id": "relayWhite",
+      "left": 892,
+      "top": 80,
+      "attrs": {
+        "coil_voltage": "5",
+        "coil_resistance": "70",
+        "include_flyback": "true"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "limitWhite",
+      "left": 1040,
+      "top": 109,
+      "attrs": {
+        "value": "330"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "White",
+      "left": 1170,
+      "top": 90,
+      "attrs": {
+        "label": "White emitter",
+        "color": "white"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "baseUV",
+      "left": 635,
+      "top": 261,
+      "attrs": {
+        "value": "330"
+      }
+    },
+    {
+      "type": "wokwi-bjt-2n2222",
+      "id": "qUV",
+      "left": 762,
+      "top": 244,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-relay",
+      "id": "relayUV",
+      "left": 892,
+      "top": 226,
+      "attrs": {
+        "coil_voltage": "5",
+        "coil_resistance": "70",
+        "include_flyback": "true"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "limitUV",
+      "left": 1040,
+      "top": 255,
+      "attrs": {
+        "value": "330"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "UV",
+      "left": 1170,
+      "top": 236,
+      "attrs": {
+        "label": "UV emitter",
+        "color": "purple"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "baseNIR",
+      "left": 635,
+      "top": 407,
+      "attrs": {
+        "value": "1000"
+      }
+    },
+    {
+      "type": "wokwi-bjt-2n2222",
+      "id": "qNIR",
+      "left": 762,
+      "top": 390,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "limitNIR",
+      "left": 1040,
+      "top": 401,
+      "attrs": {
+        "value": "330"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "NIR",
+      "left": 1170,
+      "top": 382,
+      "attrs": {
+        "label": "NIR emitter",
+        "color": "red"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "cam:13",
+      "oled:SDA",
+      "green",
+      []
+    ],
+    [
+      "cam:14",
+      "oled:SCL",
+      "blue",
+      []
+    ],
+    [
+      "cam:3V3",
+      "oled:VCC",
+      "red",
+      []
+    ],
+    [
+      "cam:GND.1",
+      "oled:GND",
+      "black",
+      []
+    ],
+    [
+      "cam:0",
+      "scan:1.l",
+      "green",
+      []
+    ],
+    [
+      "cam:GND.1",
+      "scan:2.l",
+      "black",
+      []
+    ],
+    [
+      "cam:16",
+      "buzzer:2",
+      "orange",
+      []
+    ],
+    [
+      "cam:GND.1",
+      "buzzer:1",
+      "black",
+      []
+    ],
+    [
+      "cam:4",
+      "baseWhite:1",
+      "orange",
+      []
+    ],
+    [
+      "baseWhite:2",
+      "qWhite:B",
+      "orange",
+      []
+    ],
+    [
+      "qWhite:E",
+      "cam:GND.1",
+      "black",
+      []
+    ],
+    [
+      "qWhite:C",
+      "relayWhite:COIL-",
+      "gray",
+      []
+    ],
+    [
+      "cam:5V.1",
+      "relayWhite:COIL+",
+      "red",
+      []
+    ],
+    [
+      "cam:5V.1",
+      "relayWhite:COM",
+      "red",
+      []
+    ],
+    [
+      "relayWhite:NO",
+      "limitWhite:1",
+      "white",
+      []
+    ],
+    [
+      "limitWhite:2",
+      "White:A",
+      "white",
+      []
+    ],
+    [
+      "White:C",
+      "cam:GND.1",
+      "black",
+      []
+    ],
+    [
+      "cam:12",
+      "baseUV:1",
+      "orange",
+      []
+    ],
+    [
+      "baseUV:2",
+      "qUV:B",
+      "orange",
+      []
+    ],
+    [
+      "qUV:E",
+      "cam:GND.1",
+      "black",
+      []
+    ],
+    [
+      "qUV:C",
+      "relayUV:COIL-",
+      "gray",
+      []
+    ],
+    [
+      "cam:5V.1",
+      "relayUV:COIL+",
+      "red",
+      []
+    ],
+    [
+      "cam:5V.1",
+      "relayUV:COM",
+      "red",
+      []
+    ],
+    [
+      "relayUV:NO",
+      "limitUV:1",
+      "purple",
+      []
+    ],
+    [
+      "limitUV:2",
+      "UV:A",
+      "purple",
+      []
+    ],
+    [
+      "UV:C",
+      "cam:GND.1",
+      "black",
+      []
+    ],
+    [
+      "cam:RX",
+      "baseNIR:1",
+      "orange",
+      []
+    ],
+    [
+      "baseNIR:2",
+      "qNIR:B",
+      "orange",
+      []
+    ],
+    [
+      "qNIR:E",
+      "cam:GND.1",
+      "black",
+      []
+    ],
+    [
+      "qNIR:C",
+      "NIR:C",
+      "gray",
+      []
+    ],
+    [
+      "cam:5V.1",
+      "limitNIR:1",
+      "red",
+      []
+    ],
+    [
+      "limitNIR:2",
+      "NIR:A",
+      "red",
+      []
+    ]
+  ]
+}

@@ -1,0 +1,104 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Multi-Spectral PCB Inspection – Software Demo</title>
+<style>
+:root{--bg:#0e1116;--card:#171c24;--line:#283040;--tx:#e6e9ef;--mut:#8b95a7;--ok:#2ecc71;--bad:#ff5a5f;--acc:#4da3ff;--uv:#b36bff;--ir:#ff6b6b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,Segoe UI,Roboto,sans-serif}
+header{padding:14px 24px;border-bottom:1px solid var(--line);display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header h1{font-size:18px;margin:0}.pill{font-size:12px;padding:3px 10px;border-radius:99px;border:1px solid #6b5a1e;background:#2b2410;color:#f5c542}
+nav{display:flex;gap:4px;padding:0 24px;border-bottom:1px solid var(--line)}nav button{background:none;border:0;color:var(--mut);padding:12px 16px;font-size:14px;cursor:pointer;border-bottom:2px solid transparent}
+nav button.on{color:var(--tx);border-color:var(--acc)}main{padding:20px 24px;max-width:1280px;margin:auto}.tab{display:none}.tab.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}.row{display:grid;gap:16px}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:1.4fr 1fr}
+@media(max-width:900px){.g3,.g2{grid-template-columns:1fr}}
+.ctl{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+select,button.act,input{background:#10141b;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font-size:14px}
+button.act{background:var(--acc);color:#04101f;font-weight:600;cursor:pointer;border:0}button.act:disabled{opacity:.5}button.sec{background:#10141b;color:var(--tx);border:1px solid var(--line)}
+.band{position:relative;text-align:center}.band h3{margin:0 0 8px;font-size:14px;color:var(--mut);font-weight:600}
+.frame{aspect-ratio:1;background:#05070a;border-radius:8px;overflow:hidden;position:relative;border:2px solid var(--line);transition:.25s}
+.frame img{width:100%;height:100%;object-fit:contain;image-rendering:pixelated;opacity:0;transition:opacity .35s}.frame.show img{opacity:1}
+.led{display:inline-block;width:10px;height:10px;border-radius:50%;background:#333;margin-right:6px;vertical-align:middle}
+.band.active .led{box-shadow:0 0 12px 3px currentColor}.band.active .frame{border-color:currentColor}
+.w{color:#fff}.u{color:var(--uv)}.i{color:var(--ir)}.band.active .led{background:currentColor}
+.oled{background:#000;border:6px solid #222;border-radius:8px;padding:14px 16px;font:15px/1.5 ui-monospace,Consolas,monospace;color:#7fe8ff;min-height:150px;box-shadow:inset 0 0 20px #0af3}
+.oled b{color:#fff}.verdict{font-size:34px;font-weight:800;letter-spacing:1px}.PASS{color:var(--ok)}.FAIL{color:var(--bad)}
+.bar{height:8px;background:#222;border-radius:4px;overflow:hidden;margin:3px 0 8px}.bar>i{display:block;height:100%;background:var(--acc)}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{color:var(--mut);position:sticky;top:0;background:var(--card)}
+.scroll{max-height:420px;overflow:auto}.mut{color:var(--mut);font-size:13px}textarea{width:100%;height:92px;background:#10141b;color:#cfe6ff;border:1px solid var(--line);border-radius:8px;padding:10px;font:13px ui-monospace,Consolas,monospace}
+.stat{display:flex;gap:24px;flex-wrap:wrap}.stat div b{display:block;font-size:24px}.log{font:12px ui-monospace,Consolas,monospace;color:#9fb3c8;min-height:90px;white-space:pre-wrap}
+img.big{width:100%;border-radius:8px;background:#fff}.tag{font-size:11px;padding:2px 8px;border-radius:99px;background:#222;color:var(--mut)}
+</style></head><body>
+<header><h1>Multi-Spectral PCB Solder &amp; Flux Inspection</h1><span class="pill">SOFTWARE SIMULATION · synthetic images · no hardware connected</span></header>
+<nav><button class="on" data-t="scan">1 · Live scan simulation</button><button data-t="db">2 · Database</button><button data-t="model">3 · Model results</button></nav>
+<main>
+<section id="scan" class="tab on">
+ <div class="ctl">
+  <select id="sel"></select><button class="act" id="go">▶ Press SCAN button</button><button class="act sec" id="rnd" style="background:#10141b;color:var(--tx);border:1px solid var(--line)">🎲 Random joint</button>
+  <label class="mut"><input type="checkbox" id="reveal"> show ground-truth label</label>
+  <a id="velxio-export" hidden>Download Velxio project</a>
+ </div>
+ <div class="row g3">
+  <div class="card band w" id="b-white"><h3><span class="led"></span>Frame 1 · White LED (visible)</h3><div class="frame"><img id="i-white"></div></div>
+  <div class="card band u" id="b-uv"><h3><span class="led"></span>Frame 2 · UV 365 nm (fluorescence)</h3><div class="frame"><img id="i-uv"></div></div>
+  <div class="card band i" id="b-ir"><h3><span class="led"></span>Frame 3 · Near-IR 850 nm (reflectance)</h3><div class="frame"><img id="i-ir"></div></div>
+ </div><br>
+ <div class="row g2">
+  <div class="card"><div class="mut" style="margin-bottom:6px">Firmware / pipeline log</div><div class="log" id="log">Waiting for SCAN…</div>
+   </div>
+  <div class="card"><div class="mut" style="margin-bottom:6px">0.96" SSD1306 OLED (mock-up)</div><div class="oled" id="oled">READY<br>Place PCB, press SCAN</div>
+   <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:end"><div class="verdict" id="verdict"></div><div class="mut" id="tm"></div></div>
+   <div id="probs" style="margin-top:8px"></div><div class="mut" id="gt"></div></div>
+ </div>
+</section>
+<section id="db" class="tab"><div class="row g2">
+ <div class="card"><div class="ctl" style="justify-content:space-between"><b>Scan history (table <code>scans</code>)</b><span><button class="act sec" id="rf">Refresh</button> <button class="act sec" id="clr">Clear scans</button></span></div>
+  <div class="stat mut" id="hstat"></div><div class="scroll"><table id="hist"></table></div></div>
+ <div class="card"><b>SQL console (read-only)</b><p class="mut">Tables: boards, joints, images, scans</p>
+  <textarea id="q">SELECT b.split, j.label, COUNT(*) AS n FROM joints j JOIN boards b USING(board_id) GROUP BY 1,2;</textarea>
+  <div class="ctl" style="margin-top:8px"><button class="act" id="run">Run</button>
+  <select id="ex"><option value="">Example queries…</option>
+   <option>SELECT b.split, j.label, COUNT(*) AS n FROM joints j JOIN boards b USING(board_id) GROUP BY 1,2;</option>
+   <option>SELECT joint_id, band, wavelength_nm, exposure_ms, path FROM images WHERE joint_id='B000_J1';</option>
+   <option>SELECT predicted_class, COUNT(*) n, ROUND(AVG(confidence),2) avg_conf, SUM(correct) correct FROM scans GROUP BY 1;</option>
+   <option>SELECT joint_id, label, ROUND(flux_pct_true,1) AS flux_true FROM joints WHERE flux_pct_true>20 LIMIT 20;</option></select></div>
+  <div class="scroll"><table id="sqlout"></table></div><div class="mut" id="sqlerr"></div></div></div></section>
+<section id="model" class="tab"><div class="card"><div class="stat" id="mstat"></div><br><img class="big" src="/results.png">
+ <p class="mut" id="mnote"></p></div></section>
+</main>
+<script>
+const $=s=>document.querySelector(s),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,.tab').forEach(x=>x.classList.remove('on'));b.classList.add('on');$('#'+b.dataset.t).classList.add('on');if(b.dataset.t=='db')hist();if(b.dataset.t=='model')mod()});
+let S=[];fetch('/api/samples').then(r=>r.json()).then(d=>{S=d;$('#sel').innerHTML=d.map(s=>`<option value="${s.joint_id}">${s.board} · joint ${s.position} (${s.joint_id})</option>`).join('')});
+const nice=c=>({good:'GOOD',cold_joint:'COLD JOINT',bridge:'SOLDER BRIDGE'}[c]);
+function log(t){$('#log').textContent+=t+'\n'}
+function reset(){$('#velxio-export').hidden=true;['white','uv','ir'].forEach(b=>{$('#b-'+b).classList.remove('active');$('#b-'+b+' .frame').classList.remove('show');$('#i-'+b).removeAttribute('src')});
+ $('#log').textContent='';$('#verdict').textContent='';$('#verdict').className='verdict';$('#probs').innerHTML='';$('#tm').textContent='';$('#gt').textContent='';$('#oled').innerHTML='SCANNING…'}
+$('#sel').onchange=()=>{$('#velxio-export').hidden=true};
+$('#rnd').onclick=()=>{$('#sel').selectedIndex=Math.floor(Math.random()*S.length);$('#go').click()};
+$('#go').onclick=async()=>{const jid=$('#sel').value;if(!jid)return;$('#go').disabled=true;reset();
+ const res=fetch('/api/scan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({joint_id:jid})}).then(r=>r.json());
+ log('[BTN] scan trigger · scan allocated for '+jid);log('[CAL] dark reference captured (all LEDs off)');
+ const seq=[['white','Relay1 → White LED ON · OV2640 capture frame 1 · LED OFF'],['uv','Relay2 → UV 365 nm ON · settle · capture frame 2 · LED OFF'],['ir','2N2222A → NIR 850 nm ON · capture frame 3 · LED OFF']];
+ for(const [b,msg] of seq){const B=$('#b-'+b);B.classList.add('active');log('[CAP] '+msg);$('#i-'+b).src=`/img/${jid}/${b}`;await sleep(350);$('#b-'+b+' .frame').classList.add('show');await sleep(650);B.classList.remove('active')}
+ const r=await res;log('[PRE] 64×64 crop · normalise · stack 5 channels (W-RGB, UV, IR)');log(`[UV ] Otsu threshold → flux area ${r.flux_pct}%`);
+ log(`[CNN] INT8 TFLite inference ${r.infer_ms} ms → ${nice(r.predicted)} (${(r.confidence*100).toFixed(1)}%)`);log(`[DB ] scan #${r.scan_id} stored in SQLite`);
+ $('#i-uv').src=r.uv_overlay;log('[UV ] red overlay = pixels counted as flux');
+ $('#oled').innerHTML=`Score: <b>${r.score}/100</b><br>Defect: <b>${r.predicted=='good'?(r.flux_pct>=10?'FLUX RESIDUE':'None'):nice(r.predicted)+' '+r.position}</b><br>Flux Area: <b>${r.flux_pct}%</b><br>Result: <b>${r.verdict}</b>`;
+ $('#verdict').textContent=r.verdict;$('#verdict').classList.add(r.verdict);$('#tm').innerHTML=`compute ${r.runtime_ms} ms<br>(target &lt; 2000 ms)`;
+ $('#probs').innerHTML=Object.entries(r.probs).map(([k,v])=>`<div class="mut">${nice(k)} ${(v*100).toFixed(1)}%</div><div class="bar"><i style="width:${v*100}%"></i></div>`).join('');
+ if($('#reveal').checked)$('#gt').textContent='Ground truth: '+nice(r.true_label)+(r.true_label==r.predicted?'  ✓ model correct':'  ✗ model wrong');
+ if ($('#sel').value===jid) {
+  const link=$('#velxio-export');
+  link.href='/api/scans/'+r.scan_id+'/velxio';
+  link.textContent='Download Velxio project for '+r.joint;
+  link.hidden=false;
+ }
+ $('#go').disabled=false};
+async function hist(){const d=await (await fetch('/api/history')).json();
+ const n=d.length,c=d.filter(x=>x.correct).length;$('#hstat').innerHTML=`<div><b>${n}</b>scans logged</div><div><b>${n?Math.round(100*c/n):0}%</b>correct (this session)</div><div><b>${n?Math.round(d.reduce((a,x)=>a+x.runtime_ms,0)/n):0} ms</b>avg compute</div>`;
+ $('#hist').innerHTML='<tr><th>#</th><th>joint</th><th>time</th><th>predicted</th><th>conf</th><th>flux %</th><th>score</th><th>verdict</th><th>ms</th><th>true</th></tr>'+d.map(x=>`<tr><td>${x.scan_id}</td><td>${x.joint_id}</td><td>${x.scanned_at.slice(11)}</td><td>${x.predicted_class}</td><td>${x.confidence.toFixed(2)}</td><td>${x.flux_area_pct}</td><td>${x.quality_score}</td><td class="${x.verdict}">${x.verdict}</td><td>${x.runtime_ms}</td><td>${x.true_label}${x.correct?'':' ✗'}</td></tr>`).join('')}
+$('#rf').onclick=hist;$('#clr').onclick=async()=>{await fetch('/api/reset',{method:'POST'});hist()};$('#ex').onchange=e=>{if(e.target.value)$('#q').value=e.target.value};
+$('#run').onclick=async()=>{const r=await fetch('/api/sql',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q:$('#q').value})});const d=await r.json();
+ $('#sqlerr').textContent=d.error||'';$('#sqlout').innerHTML=d.error?'':'<tr>'+d.cols.map(c=>`<th>${c}</th>`).join('')+'</tr>'+d.rows.map(r=>'<tr>'+r.map(v=>`<td>${v}</td>`).join('')+'</tr>').join('')};
+async function mod(){const m=await (await fetch('/api/metrics')).json(),a=m['White only'],f=m['Tri-band fusion (W+UV+IR)'],q=m['INT8 TFLite (fused)'];
+ $('#mstat').innerHTML=`<div><b>${(a.accuracy*100).toFixed(0)}%</b>White only</div><div><b>${(f.accuracy*100).toFixed(0)}%</b>Tri-band fusion</div><div><b>${(q.accuracy*100).toFixed(0)}%</b>INT8 TFLite</div><div><b>${q.size_kb.toFixed(1)} KB</b>model size (target &lt; 512)</div><div><b>${q.laptop_infer_ms.toFixed(2)} ms</b>laptop inference</div><div><b>${m.meta.n_test}</b>test joints (${m.meta.split})</div>`;
+ $('#mnote').textContent='All numbers come from SYNTHETIC rendered images. They show the pipeline works end-to-end; they are NOT measured performance of the real hardware. Real accuracy, size on ESP32 and latency will be reported after the lab dataset is collected.'}
+</script></body></html>

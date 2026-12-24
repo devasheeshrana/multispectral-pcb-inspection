@@ -1,0 +1,9 @@
+# Demo (run on laptop)
+flask
+numpy
+opencv-python-headless
+ai-edge-litert      # if this fails to install: pip install tensorflow  (app falls back automatically)
+# Only needed to re-train / re-generate (Colab already has these):
+# tensorflow
+# scikit-learn
+# matplotlib

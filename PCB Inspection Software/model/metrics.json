@@ -1,0 +1,93 @@
+{
+  "White only": {
+    "accuracy": 0.77,
+    "precision": 0.8693747510951811,
+    "recall": 0.7318390545016561,
+    "f1": 0.7456674432502187,
+    "confusion": [
+      [
+        40,
+        0,
+        1
+      ],
+      [
+        16,
+        11,
+        0
+      ],
+      [
+        6,
+        0,
+        26
+      ]
+    ],
+    "per_class_recall": {
+      "good": 0.975609756097561,
+      "cold_joint": 0.4074074074074074,
+      "bridge": 0.8125
+    }
+  },
+  "Tri-band fusion (W+UV+IR)": {
+    "accuracy": 0.95,
+    "precision": 0.9546850998463902,
+    "recall": 0.952489837398374,
+    "f1": 0.953464652259833,
+    "confusion": [
+      [
+        39,
+        0,
+        2
+      ],
+      [
+        0,
+        27,
+        0
+      ],
+      [
+        3,
+        0,
+        29
+      ]
+    ],
+    "per_class_recall": {
+      "good": 0.9512195121951219,
+      "cold_joint": 1.0,
+      "bridge": 0.90625
+    }
+  },
+  "INT8 TFLite (fused)": {
+    "accuracy": 0.95,
+    "size_kb": 19.2109375,
+    "laptop_infer_ms": 0.21284850001279665,
+    "confusion": [
+      [
+        39,
+        0,
+        2
+      ],
+      [
+        0,
+        27,
+        0
+      ],
+      [
+        3,
+        0,
+        29
+      ]
+    ]
+  },
+  "meta": {
+    "classes": [
+      "good",
+      "cold_joint",
+      "bridge"
+    ],
+    "n_train": 400,
+    "n_val": 100,
+    "n_test": 100,
+    "data": "SYNTHETIC",
+    "split": "by physical board (100/25/25 boards)",
+    "input": "64x64x5 (W RGB + UV + IR)"
+  }
+}

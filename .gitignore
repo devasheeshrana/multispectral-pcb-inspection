@@ -1,0 +1,27 @@
+.pcb-demo-env/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.db-wal
+*.db-shm
+*.db-journal
+.env
+.env.*
+~$*
+Thumbs.db
+.DS_Store
+
+# Third-party reading copies and duplicate local exports
+/Research and References/
+/report sample.pdf
+/Source Archive/
+
+# Private submission materials and local design images
+/Presentation 1/
+/Presentation 2/
+/Project Documents/
+/Design and Demo Images/*
+!/Design and Demo Images/velxio simulation.png
+!/Design and Demo Images/test sample.png
+/pcb_demo.zip
